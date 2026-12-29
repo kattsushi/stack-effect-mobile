@@ -1,0 +1,14 @@
+{
+  "name": "stack-effect-mobile",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/catalog.test.mjs",
+    "catalog:build": "stack-effect catalog build catalog/registry.ts"
+  },
+  "devDependencies": {
+    "@stack-effect/author": "0.15.0",
+    "effect": "4.2.0",
+    "stack-effect": "0.30.0"
+  }
+}

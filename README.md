@@ -1,0 +1,45 @@
+# Stack Effect Mobile
+
+Generate an Expo app with Effect UI Native and strict TypeScript. This catalog extends [Official](https://stack-effect.lloydrichards.dev/) through `@stack-effect/author`. No separate generator, AI agent or web client is required.
+
+## Try a starter locally
+
+Use Node 26, npm and internet access for Official. In this checkout, build the JSON and serve only the output directory (Python 3 in this example):
+
+```sh
+npm ci --ignore-scripts
+mkdir -p dist
+npm run --silent catalog:build > dist/catalog.json
+python3 -m http.server 48937 --bind 127.0.0.1 --directory dist
+```
+
+In a second terminal, from the directory where you want your project:
+
+```sh
+npx stack-effect@0.30.0 create demo \
+  --catalog official --catalog mobile=http://127.0.0.1:48937/catalog.json \
+  --target workspace/:workspace-typescript-6 \
+  --target expo/mobile:mobile-counter \
+  --runtime node --package-manager npm --typescript 6 --no-git --yes
+cd demo
+npm install
+npm run check
+npm test
+npm start --workspace apps/mobile
+```
+
+Keep the workspace target. Pick **one** starter per Expo app; each supplies its own `src/main.ts`:
+
+- `mobile-base`: a single welcome screen. No example package or example test; skip `npm test`.
+- `mobile-counter`: native press events and a tested state transition in `packages/counter`.
+- `mobile-hello`: the Official `domain-api-contracts` schema, a typed HTTP client and a retryable screen in `packages/domain`. The test simulates command outcomes. Run Official's `server-http-api` separately for live requests. Set `EXPO_PUBLIC_HTTP_API_URL` to its origin before starting Expo if not using port 9000 on the Android emulator host (`10.0.2.2`) or localhost on iOS.
+
+The generated `stack.effect.json` records the local catalog URL. Serve it again at the same address for later catalog operations. Choose your own app identifiers before native builds.
+
+## Verify the catalog
+
+Run `npm test` **in this checkout**. The suite exercises state and presentation, then generates each starter twice with the CLI in temporary directories and compares every generated file. It does not install app dependencies or boot a device.
+
+Reproducibility covers generation given the same CLI, catalog contents, recipe and environment. Official is a live source; its contents and npm dependency ranges can change. Commit the generated project's lockfile after installation and use `npm ci` for subsequent installs.
+
+[Registry](catalog/registry.ts) · [Templates](catalog/templates) · [Catalog tests](test/catalog.test.mjs)
