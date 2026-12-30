@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
+import { link, mkdir, mkdtempDisposable, readFile, writeFile } from 'node:fs/promises'
+import { basename, join, resolve } from 'node:path'
 
 function build() {
   return execFileSync(process.execPath, [process.env.npm_execpath, 'run', '--silent', 'catalog:build'])
@@ -23,7 +23,7 @@ async function prepare() {
     [join(dir, 'catalog.json.sha256'), Buffer.from(`${digest}  catalog.json\n`)],
   ]
   await mkdir(dir, { recursive: true })
-  // Check both before creating either, then use exclusive writes to avoid races.
+  // Check both for conflicts before installing either.
   const missing = []
   for (const [path, content] of artifacts) {
     try {
@@ -33,7 +33,15 @@ async function prepare() {
       missing.push([path, content])
     }
   }
-  for (const [path, content] of missing) await writeFile(path, content, { flag: 'wx' })
+  if (!missing.length) return
+
+  await using stage = await mkdtempDisposable(resolve('dist/catalog-stage-'))
+  for (const [path, content] of missing) {
+    await writeFile(join(stage.path, basename(path)), content)
+  }
+  // Each hard link installs a complete file without overwriting a racing writer.
+  // The pair is not atomic: a retry can fill in a missing second file.
+  for (const [path] of missing) await link(join(stage.path, basename(path)), path)
 }
 
 try {

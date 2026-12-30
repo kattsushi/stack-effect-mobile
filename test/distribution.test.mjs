@@ -8,6 +8,62 @@ import { test } from 'node:test'
 import { promisify } from 'node:util'
 
 const run = promisify(execFile)
+const valid = { catalogId: 'mobile', requires: ['official'] }
+
+async function fixture(cwd, catalog, { vary = false, preload = '' } = {}) {
+  await cp('scripts/prepare-catalog.mjs', join(cwd, 'prepare.mjs'))
+  await writeFile(join(cwd, 'package.json'), JSON.stringify({ scripts: {
+    'catalog:prepare': preload ? 'node --import ./fault.mjs prepare.mjs' : 'node prepare.mjs',
+    'catalog:build': 'node build.mjs',
+  } }))
+  if (preload) await writeFile(join(cwd, 'fault.mjs'), preload)
+  await writeFile(join(cwd, 'build.mjs'), `
+    import { existsSync, writeFileSync } from 'node:fs'
+    const suffix = ${vary} && existsSync('built') ? ' ' : ''
+    writeFileSync('built', '')
+    console.log(JSON.stringify(${JSON.stringify(catalog)}) + suffix)
+  `)
+  const env = { ...process.env, HOME: cwd, XDG_CACHE_HOME: cwd }
+  return run('npm', ['run', '--silent', 'catalog:prepare'], { cwd, env })
+}
+
+for (const [reason, catalog, vary] of [
+  ['different build bytes', valid, true],
+  ['wrong catalogId', { ...valid, catalogId: 'other' }],
+  ['non-array requires', { ...valid, requires: 'official' }],
+  ['extra dependency', { ...valid, requires: ['official', 'other'] }],
+  ['wrong dependency', { ...valid, requires: ['other'] }],
+]) {
+  test(`prepare rejects ${reason} without creating output`, async () => {
+    await using temp = await mkdtempDisposable(join(tmpdir(), 'mobile-distribution-'))
+    await assert.rejects(fixture(temp.path, catalog, { vary }), {
+      code: 1, stdout: '',
+      stderr: vary ? 'Catalog builds differ\n' : 'Expected the mobile catalog requiring only official\n',
+    })
+    assert.deepEqual(await Array.fromAsync(glob('dist', { cwd: temp.path })), [])
+  })
+}
+
+test('an interrupted second write exposes neither file and leaves no staging directory', async () => {
+  await using temp = await mkdtempDisposable(join(tmpdir(), 'mobile-distribution-'))
+  const preload = `
+    import fs from 'node:fs/promises'
+    import { syncBuiltinESMExports } from 'node:module'
+    const write = fs.writeFile
+    let count = 0
+    fs.writeFile = async (path, data, options) => {
+      if (++count !== 2) return write(path, data, options)
+      await write(path, data.slice(0, 1), options)
+      throw new Error('Interrupted write')
+    }
+    syncBuiltinESMExports()
+  `
+  await assert.rejects(fixture(temp.path, valid, { preload }), {
+    code: 1, stdout: '', stderr: 'Interrupted write\n',
+  })
+  const entries = await Array.fromAsync(glob('dist/**/*', { cwd: temp.path }))
+  assert.deepEqual(entries.filter(path => !['dist/pages', 'dist/pages/v0.1.0'].includes(path)), [])
+})
 
 test('prepare stages reproducible CLI bytes and protects the versioned pair', async () => {
   await using temp = await mkdtempDisposable(join(tmpdir(), 'mobile-distribution-'))

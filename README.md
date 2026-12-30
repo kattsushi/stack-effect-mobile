@@ -47,6 +47,8 @@ npm run catalog:prepare
 
 Expect `catalog.json: OK`. Preparation builds twice, compares the exact bytes and checks that `mobile` requires only `official`. It stages `catalog.json` and its SHA-256 checksum in `dist/pages/v0.1.0/`. Identical files are reused; a conflict stops preparation without replacing either file. Inspect the difference before choosing a new version.
 
+Keep `dist/` and `dist/pages/` on the same filesystem with hard-link support. Preparation writes all missing files in a private directory under `dist/`, outside Pages, before linking them into place. Each file appears atomically, **not the pair**. If interrupted, rerun preparation and verify the checksum before publishing. A forced stop may leave a `dist/catalog-stage-*` directory; remove it only after confirming no preparation is using it.
+
 This command does not publish anything. **Proposed GitHub Pages URL** if `dist/pages/` is later published at the project site: `https://<owner>.github.io/stack-effect-mobile/v0.1.0/catalog.json`. After publication, replace `<owner>` with the GitHub account and use that URL directly in place of the loopback URL in `--catalog mobile=…` above. Keep `--catalog official`.
 
 The checksum verifies local bytes against the sidecar, not the publisher's identity. The two builds check repeatability now, not future builds against a changing Official catalog.
