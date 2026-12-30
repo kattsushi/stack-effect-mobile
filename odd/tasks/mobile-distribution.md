@@ -11,7 +11,7 @@ S4. «ok resuelvelos antes  de publicar» — «resolver las advertencias no blo
 ## Tasks
 T1 · S1–S2 · worker + parent · done · Local versioned artifact, checks and documentation. faf52be.
 T3 · S4 · worker + parent · done · Guard against partial files and test builder failures. d961e62, d717d75.
-T2 · S3 · parent · in progress · Publish source history and validate the versioned Pages URL.
+T2 · S3 · parent · done · Public source history (3dab8e7) and verified Pages artifacts (d25ef89).
 
 ## Log
 L1. «ok procede con el plan»
@@ -20,3 +20,4 @@ L3. RED: missing catalog:prepare. GREEN: 7/7 tests. SHA-256 6380185bb737d68fe358
 L4. «ok resuelvelos antes  de publicar» — R2-001, R3-1, R3-2, R4-1. Local only.
 L5. A 16 KiB write limit reproduced a truncated final catalog before the fix; no final files afterward. Independent checks and review-5af9d3ff80d7710f approved. Added second-link recovery coverage: retry preserves the catalog inode and restores the checksum. 14/14 passed; v0.1.0 SHA-256 unchanged.
 L6. «ok ok ok continua» — «El proyecto completo y el catálogo». Public source and history on main; versioned catalog and checksum on gh-pages.
+L7. https://kattsushi.github.io/stack-effect-mobile/v0.1.0/catalog.json and its .sha256 returned HTTP 200 and matched the local bytes and L3 digest. Stack Effect 0.30.0 with Official generated identical pairs via the public URL (base 23, counter 28, hello 30 files). Finalize scripts were not trusted or executed.
