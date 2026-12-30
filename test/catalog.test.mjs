@@ -101,6 +101,8 @@ test('Official + mobile generate each native starter reproducibly', async t => {
       if (starter === 'counter') {
         expected.push('packages/counter')
         assert.match(main, /@repo\/counter\/Counter/)
+        assert.match(main, /group: [^;]*?flex: 1, alignItems: "center", justifyContent: "center"/)
+        assert.match(main, /button: [^;]*?minHeight: 48[^;]*?\.on\("press", message\)/)
         assert.match(files['packages/counter/src/Counter.ts'], /Component.define/)
       }
       if (starter === 'hello') {
