@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { cp, glob, mkdtempDisposable, readFile, symlink, writeFile } from 'node:fs/promises'
+import { cp, glob, mkdtempDisposable, readFile, stat, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
@@ -63,6 +63,34 @@ test('an interrupted second write exposes neither file and leaves no staging dir
   })
   const entries = await Array.fromAsync(glob('dist/**/*', { cwd: temp.path }))
   assert.deepEqual(entries.filter(path => !['dist/pages', 'dist/pages/v0.1.0'].includes(path)), [])
+})
+
+test('retry installs a missing checksum without replacing the complete catalog', async () => {
+  await using temp = await mkdtempDisposable(join(tmpdir(), 'mobile-distribution-'))
+  const preload = `
+    import fs from 'node:fs/promises'
+    import { syncBuiltinESMExports } from 'node:module'
+    const link = fs.link
+    fs.link = async (src, dest) => {
+      if (dest.endsWith('.sha256')) throw new Error('Checksum link failed')
+      return link(src, dest)
+    }
+    syncBuiltinESMExports()
+  `
+  await assert.rejects(fixture(temp.path, valid, { preload }), {
+    code: 1, stdout: '', stderr: 'Checksum link failed\n',
+  })
+  const file = join(temp.path, 'dist/pages/v0.1.0/catalog.json')
+  const bytes = JSON.stringify(valid) + '\n'
+  const digest = createHash('sha256').update(bytes).digest('hex')
+  const original = await stat(file)
+  assert.equal(await readFile(file, 'utf8'), bytes)
+  await assert.rejects(readFile(`${file}.sha256`), { code: 'ENOENT' })
+  assert.deepEqual(await Array.fromAsync(glob('dist/catalog-stage-*', { cwd: temp.path })), [])
+  assert.deepEqual(await fixture(temp.path, valid), { stdout: '', stderr: '' })
+  assert.equal((await stat(file)).ino, original.ino)
+  assert.equal(await readFile(file, 'utf8'), bytes)
+  assert.equal(await readFile(`${file}.sha256`, 'utf8'), `${digest}  catalog.json\n`)
 })
 
 test('prepare stages reproducible CLI bytes and protects the versioned pair', async () => {
