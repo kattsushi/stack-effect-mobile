@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/catalog.test.mjs",
+    "test": "node --test test/catalog.test.mjs test/distribution.test.mjs",
+    "catalog:prepare": "node scripts/prepare-catalog.mjs",
     "catalog:build": "stack-effect catalog build catalog/registry.ts"
   },
   "devDependencies": {

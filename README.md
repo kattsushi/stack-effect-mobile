@@ -36,6 +36,21 @@ Keep the workspace target. Pick **one** starter per Expo app; each supplies its 
 
 The generated `stack.effect.json` records the local catalog URL. Serve it again at the same address for later catalog operations. Choose your own app identifiers before native builds.
 
+## Prepare v0.1.0 locally
+
+With Node 26 and the dependencies installed as above, run from the checkout:
+
+```sh
+npm run catalog:prepare
+(cd dist/pages/v0.1.0 && sha256sum -c catalog.json.sha256)
+```
+
+Expect `catalog.json: OK`. Preparation builds twice, compares the exact bytes and checks that `mobile` requires only `official`. It stages `catalog.json` and its SHA-256 checksum in `dist/pages/v0.1.0/`. Identical files are reused; a conflict stops preparation without replacing either file. Inspect the difference before choosing a new version.
+
+This command does not publish anything. **Proposed GitHub Pages URL** if `dist/pages/` is later published at the project site: `https://<owner>.github.io/stack-effect-mobile/v0.1.0/catalog.json`. After publication, replace `<owner>` with the GitHub account and use that URL directly in place of the loopback URL in `--catalog mobile=…` above. Keep `--catalog official`.
+
+The checksum verifies local bytes against the sidecar, not the publisher's identity. The two builds check repeatability now, not future builds against a changing Official catalog.
+
 ## Verify the catalog
 
 Run `npm test` **in this checkout**. The suite exercises state and presentation, then generates each starter twice with the CLI in temporary directories and compares every generated file. It does not install app dependencies or boot a device.
