@@ -7,9 +7,10 @@ S2. «Preparar documentación y automatización de distribución.»
 S3. «Publicar únicamente con tu autorización.» «Validar la generación desde la URL pública.» — deferred until separately authorized.
 
 ## Tasks
-T1 · S1–S2 · worker + parent · in progress · Local versioned artifact, checks and documentation. Commit pending.
+T1 · S1–S2 · worker + parent · done · Local versioned artifact, checks and documentation. faf52be.
 T2 · S3 · parent · blocked · Publication and public verification require a separate decision. No commit.
 
 ## Log
 L1. «ok procede con el plan»
 L2. No remote configured. Prepare only the local GitHub Pages candidate and test via loopback. No push, tag, publish, deployment or public URL yet.
+L3. RED: missing catalog:prepare. GREEN: 7/7 tests. SHA-256 6380185bb737d68fe3584618c55631802a8b277a1debc420522d40cc29cdc35c. Loopback /stack-effect-mobile/v0.1.0/catalog.json: identical pairs (base 23, counter 28, hello 30 files). Independent preparation and conflict checks passed; independent full suite excluded network. Review review-d4c92d7705f22a26 approved; follow up on partial writes and negative builder fixtures before release.
